@@ -4,12 +4,12 @@ export function Logo({ variant = "light", className }: { variant?: "light" | "da
   const textColor = variant === "dark" ? "text-sidebar-foreground" : "text-foreground";
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <div className="flex size-8 items-center justify-center rounded-lg bg-lime">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path d="M4 17L10 8L14 13L20 5" stroke="#10230A" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" />
+      <div className="flex size-8 items-center justify-center rounded-lg lime-gradient shadow-[0_0_16px_-4px_var(--glow-lime)]">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+          <path d="M3 17L9.5 7.5L13.5 13L21 4" stroke="#0B1A04" strokeWidth="3.25" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
-      <span className={cn("font-display text-lg font-bold tracking-tight", textColor)}>Forma</span>
+      <span className={cn("font-display text-lg font-extrabold tracking-tighter", textColor)}>Forma</span>
     </div>
   );
 }

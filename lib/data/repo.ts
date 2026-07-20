@@ -21,7 +21,8 @@ export function getTrainers() {
   return seed.TRAINERS;
 }
 
-export function getTrainer(trainerId: string) {
+export function getTrainer(trainerId: string | undefined) {
+  if (!trainerId) return undefined;
   return seed.TRAINERS.find((t) => t.profile.id === trainerId);
 }
 
@@ -29,8 +30,26 @@ export function getPrimaryTrainer() {
   return seed.PRIMARY_TRAINER;
 }
 
+// Returns coached clients only — i.e. everyone who has a trainer_id, which
+// excludes self-guided individuals. Pass a trainerId to scope to one
+// trainer's roster, or omit it for every coached client across the gym
+// (used by the gym-admin views). Use getIndividualClients() for the
+// self-guided roster instead.
 export function getClients(trainerId?: string) {
-  return trainerId ? seed.CLIENTS.filter((c) => c.trainerId === trainerId) : seed.CLIENTS;
+  return trainerId
+    ? seed.CLIENTS.filter((c) => c.trainerId === trainerId)
+    : seed.CLIENTS.filter((c) => !!c.trainerId);
+}
+
+export function getIndividualClients() {
+  return seed.CLIENTS.filter((c) => !c.trainerId);
+}
+
+// Truly unfiltered — coached and self-guided alike. Only for identity
+// lookups (e.g. resolving the signed-in session's client record) where
+// trainer/individual shouldn't matter.
+export function getAnyClient(predicate: (c: (typeof seed.CLIENTS)[number]) => boolean) {
+  return seed.CLIENTS.find(predicate);
 }
 
 export function getClient(clientId: string) {

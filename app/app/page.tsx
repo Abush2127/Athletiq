@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Flame, MessageCircle, CalendarClock, Dumbbell, CheckCircle2 } from "lucide-react";
+import { ChevronRight, Flame, MessageCircle, CalendarClock, Dumbbell, CheckCircle2, TrendingUp } from "lucide-react";
 import { useSession } from "@/lib/session";
 import * as repo from "@/lib/data/repo";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/utils";
 import { dateDaysAgo } from "@/lib/data/rng";
 
 export default function ClientTodayPage() {
-  const { clientId, user } = useSession();
+  const { clientId, user, isIndividual } = useSession();
   const client = repo.getClient(clientId!)!;
   const workout = repo.getTodayWorkoutForClient(clientId!);
   const habits = repo.getHabitsForClient(clientId!);
@@ -68,35 +68,64 @@ export default function ClientTodayPage() {
       </Card>
 
       <div className="grid grid-cols-2 gap-3">
-        <Link href="/app/messages">
-          <Card className="h-full">
-            <CardContent className="flex flex-col gap-2 p-4">
-              <MessageCircle className="size-5 text-info" />
-              <div>
-                <p className="text-sm font-semibold">Messages</p>
-                <p className="text-xs text-muted-foreground">{conversation?.unreadCount ? `${conversation.unreadCount} new` : "All caught up"}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
-        <Link href="/app/more/schedule">
-          <Card className="h-full">
-            <CardContent className="flex flex-col gap-2 p-4">
-              <CalendarClock className="size-5 text-warning" />
-              <div>
-                <p className="text-sm font-semibold">Next session</p>
-                <p className="text-xs text-muted-foreground">{nextAppointment ? formatDate(nextAppointment.startsAt, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "None booked"}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
+        {isIndividual ? (
+          <>
+            <Link href="/app/programs">
+              <Card className="hover-lift h-full">
+                <CardContent className="flex flex-col gap-2 p-4">
+                  <Dumbbell className="size-5 text-info" />
+                  <div>
+                    <p className="text-sm font-semibold">Programs</p>
+                    <p className="text-xs text-muted-foreground">{client.program}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+            <Link href="/app/progress">
+              <Card className="hover-lift h-full">
+                <CardContent className="flex flex-col gap-2 p-4">
+                  <TrendingUp className="size-5 text-warning" />
+                  <div>
+                    <p className="text-sm font-semibold">Progress</p>
+                    <p className="text-xs text-muted-foreground">See your trend</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link href="/app/messages">
+              <Card className="hover-lift h-full">
+                <CardContent className="flex flex-col gap-2 p-4">
+                  <MessageCircle className="size-5 text-info" />
+                  <div>
+                    <p className="text-sm font-semibold">Messages</p>
+                    <p className="text-xs text-muted-foreground">{conversation?.unreadCount ? `${conversation.unreadCount} new` : "All caught up"}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+            <Link href="/app/more/schedule">
+              <Card className="hover-lift h-full">
+                <CardContent className="flex flex-col gap-2 p-4">
+                  <CalendarClock className="size-5 text-warning" />
+                  <div>
+                    <p className="text-sm font-semibold">Next session</p>
+                    <p className="text-xs text-muted-foreground">{nextAppointment ? formatDate(nextAppointment.startsAt, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "None booked"}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          </>
+        )}
       </div>
 
       {client.engagementCategory === "ready_for_progression" && (
         <Card className="border-lime/40 bg-lime/10">
           <CardContent className="flex items-center gap-3 p-4">
             <Flame className="size-5 shrink-0 text-lime-foreground dark:text-lime" />
-            <p className="text-sm">You&apos;ve been crushing it lately — your coach may bump up your weights soon. Keep it up!</p>
+            <p className="text-sm">{isIndividual ? "You’ve been crushing it lately — time to bump up the weight yourself. Keep it up!" : "You’ve been crushing it lately — your coach may bump up your weights soon. Keep it up!"}</p>
           </CardContent>
         </Card>
       )}

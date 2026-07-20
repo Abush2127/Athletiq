@@ -44,6 +44,8 @@ const PROFILES: Record<string, ClientProfile> = {
   client_chris: { engagementScore: 21, engagementCategory: "at_risk", adherenceRate: 0.15, prChance: 0.0, habitAdherence: 0.2, startWeight: 244, weightTrendPerWeek: -0.2, checkInWeeksBack: 4, missRecentCheckIn: true, overdueCurrentCheckIn: true },
   client_amara: { engagementScore: 92, engagementCategory: "ready_for_progression", adherenceRate: 0.95, prChance: 0.1, habitAdherence: 0.88, startWeight: 142, weightTrendPerWeek: -0.4, checkInWeeksBack: 6 },
   client_liam: { engagementScore: 63, engagementCategory: "improving", adherenceRate: 0.8, prChance: 0.0, habitAdherence: 0.5, startWeight: 212, weightTrendPerWeek: 0.1, checkInWeeksBack: 0 },
+  client_alex: { engagementScore: 79, engagementCategory: "on_track", adherenceRate: 0.82, prChance: 0.04, habitAdherence: 0.7, startWeight: 191, weightTrendPerWeek: 0.3, checkInWeeksBack: 4 },
+  client_jamie: { engagementScore: 90, engagementCategory: "ready_for_progression", adherenceRate: 0.93, prChance: 0.12, habitAdherence: 0.86, startWeight: 158, weightTrendPerWeek: -0.15, checkInWeeksBack: 6 },
 };
 
 export const CLIENTS: Client[] = CLIENT_SEEDS.map(({ client }) => {

@@ -14,7 +14,10 @@ import { Logo } from "@/components/shared/logo";
 
 export function ClientShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user } = useSession();
+  const { user, isIndividual } = useSession();
+  // Solo users have no coach to message, so the tab (and its dead-end page)
+  // just doesn't apply — drop it rather than showing an empty inbox.
+  const navItems = isIndividual ? CLIENT_NAV.filter((item) => item.href !== "/app/messages") : CLIENT_NAV;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-background md:max-w-2xl">
@@ -32,8 +35,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
       <main className="flex-1 pb-24">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border bg-card/95 backdrop-blur safe-bottom md:max-w-2xl">
-        <div className="grid grid-cols-5">
-          {CLIENT_NAV.map((item) => {
+        <div className={cn("grid", navItems.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
+          {navItems.map((item) => {
             const active = item.href === "/app" ? pathname === item.href : pathname.startsWith(item.href);
             const Icon = item.icon;
             return (

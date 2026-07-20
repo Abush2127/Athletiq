@@ -273,7 +273,7 @@ function fatLossWorkouts(programId: string, startOffset: number): Workout[] {
 interface ProgramBlueprint {
   id: string;
   clientId?: string;
-  trainerId: string;
+  trainerId?: string;
   name: string;
   description: string;
   isTemplate: boolean;
@@ -298,6 +298,10 @@ const BLUEPRINTS: ProgramBlueprint[] = [
   { id: "prog_chris", clientId: "client_chris", trainerId: "trainer_devon", name: "Fat Loss Foundations", description: "12-week fat loss program blending full-body strength with metabolic conditioning.", isTemplate: false, status: "active", durationWeeks: 12, goal: "Lose 30 lb", createdByAI: false, build: fatLossWorkouts, startOffset: -28 },
   { id: "prog_amara", clientId: "client_amara", trainerId: "trainer_devon", name: "Contest Prep — Phase 2", description: "Push/pull/legs split for the second phase of first bodybuilding show prep.", isTemplate: false, status: "active", durationWeeks: 10, goal: "Prep for first bodybuilding show", createdByAI: false, build: contestPrepWorkouts, startOffset: -14 },
   { id: "prog_liam", clientId: "client_liam", trainerId: "trainer_devon", name: "Foundations — Full Body", description: "Beginner full-body strength foundation, 3 days/week.", isTemplate: false, status: "active", durationWeeks: 8, goal: "Build the habit", createdByAI: false, build: foundationsWorkouts, startOffset: -1 },
+  // Self-guided individuals — picked a template from the public library
+  // themselves, no owning trainer.
+  { id: "prog_alex", clientId: "client_alex", name: "Foundations — Full Body", description: "Beginner-friendly 3x/week full body template, started solo.", isTemplate: false, status: "active", durationWeeks: 8, goal: "Build a consistent home workout habit", createdByAI: false, build: foundationsWorkouts, startOffset: -30 },
+  { id: "prog_jamie", clientId: "client_jamie", name: "Upper/Lower Hypertrophy", description: "4-day upper/lower split, started solo.", isTemplate: false, status: "active", durationWeeks: 16, goal: "Build muscle training on my own schedule", createdByAI: false, build: hypertrophyWorkouts, startOffset: -84 },
 ];
 
 export const PROGRAM_TEMPLATES: Program[] = [

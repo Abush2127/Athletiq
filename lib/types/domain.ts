@@ -82,7 +82,8 @@ export interface TrainerProfile {
 export interface Client {
   id: string;
   userId: string;
-  trainerId: string;
+  /** Undefined for a self-guided individual with no coach. */
+  trainerId?: string;
   teamId?: string;
   status: ClientStatus;
   modality: CoachingModality;
@@ -180,7 +181,8 @@ export interface Workout {
 
 export interface Program {
   id: string;
-  trainerId: string;
+  /** Undefined for a program an individual built/picked for themselves. */
+  trainerId?: string;
   clientId?: string;
   name: string;
   description?: string;

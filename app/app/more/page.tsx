@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initials } from "@/lib/utils";
 
-const ITEMS = [
+const COACHED_ITEMS = [
   { href: "/app/more/schedule", label: "My schedule", icon: CalendarClock },
   { href: "/app/more/checkins", label: "Check-ins", icon: ClipboardCheck },
   { href: "/app/more/habits", label: "Habits", icon: Activity },
@@ -17,9 +17,19 @@ const ITEMS = [
   { href: "/app/more/privacy", label: "Privacy & data", icon: Shield },
 ];
 
+// Solo users have no coach-scheduled sessions or subscription to bill —
+// self check-ins are still useful for personal reflection, so that stays.
+const INDIVIDUAL_ITEMS = [
+  { href: "/app/more/checkins", label: "Check-ins", icon: ClipboardCheck },
+  { href: "/app/more/habits", label: "Habits", icon: Activity },
+  { href: "/app/more/profile", label: "Profile & goals", icon: User },
+  { href: "/app/more/privacy", label: "Privacy & data", icon: Shield },
+];
+
 export default function ClientMorePage() {
-  const { user, switchUser } = useSession();
+  const { user, switchUser, isIndividual } = useSession();
   const router = useRouter();
+  const items = isIndividual ? INDIVIDUAL_ITEMS : COACHED_ITEMS;
 
   return (
     <div className="space-y-5 px-4 pt-5">
@@ -35,7 +45,7 @@ export default function ClientMorePage() {
 
       <Card>
         <CardContent className="divide-y divide-border p-0">
-          {ITEMS.map((item) => (
+          {items.map((item) => (
             <Link key={item.href} href={item.href} className="flex items-center gap-3 p-4">
               <item.icon className="size-4.5 text-muted-foreground" />
               <span className="flex-1 text-sm font-medium">{item.label}</span>

@@ -22,6 +22,7 @@ export default function LoginPage() {
   const trainers = repo.getTrainers().map((t) => t.user);
   const admin = repo.getGymAdmin();
   const sampleClients = repo.getClients().slice(0, 3);
+  const individuals = repo.getIndividualClients();
 
   function loginAs(userId: string, role: string) {
     switchUser(userId);
@@ -91,7 +92,18 @@ export default function LoginPage() {
               </button>
             ))}
 
-            <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client experience</p>
+            <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Individuals — self-guided</p>
+            {individuals.map((c) => (
+              <button key={c.id} onClick={() => loginAs(c.userId, "client")} className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-lime">
+                <Avatar><AvatarFallback className="bg-lime/20 text-lime-foreground dark:text-lime">{initials(c.name)}</AvatarFallback></Avatar>
+                <div>
+                  <p className="text-sm font-semibold">{c.name}</p>
+                  <p className="text-xs text-muted-foreground">Training solo — no coach</p>
+                </div>
+              </button>
+            ))}
+
+            <p className="pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Coached client experience</p>
             {sampleClients.map((c) => (
               <button key={c.id} onClick={() => loginAs(c.userId, "client")} className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-lime">
                 <Avatar><AvatarFallback>{initials(c.name)}</AvatarFallback></Avatar>

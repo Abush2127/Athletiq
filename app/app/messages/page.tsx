@@ -10,6 +10,9 @@ export default function ClientMessagesPage() {
   const trainer = repo.getTrainer(client.trainerId);
   const conversation = repo.getConversationForClient(clientId!);
 
+  if (!client.trainerId) {
+    return <div className="p-6 text-center text-sm text-muted-foreground">You&apos;re training solo — no coach to message here.</div>;
+  }
   if (!conversation || !trainer) {
     return <div className="p-6 text-center text-sm text-muted-foreground">No conversation yet.</div>;
   }

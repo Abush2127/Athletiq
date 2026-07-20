@@ -13,7 +13,7 @@ function Progress({ className, value, indicatorClassName, ...props }: React.Comp
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className={cn("h-full w-full flex-1 bg-lime transition-all duration-500 ease-out", indicatorClassName)}
+        className={cn("h-full w-full flex-1 rounded-full bg-lime shadow-[0_0_10px_-2px_var(--glow-lime)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]", indicatorClassName)}
         style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
       />
     </ProgressPrimitive.Root>

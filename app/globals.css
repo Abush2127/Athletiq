@@ -4,41 +4,41 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.875rem;
+  --radius: 0.75rem;
 
-  /* Brand palette */
-  --charcoal: #111827;
-  --off-white: #f8fafc;
-  --lime: #b7f34a;
-  --lime-foreground: #10230a;
+  /* Brand palette — bold athletic/energetic */
+  --charcoal: #0a0c10;
+  --off-white: #f7f8fa;
+  --lime: #c6fb3c;
+  --lime-foreground: #0b1a04;
   --brand-blue: #3976f6;
   --brand-green: #22c55e;
-  --brand-orange: #f59e0b;
+  --brand-orange: #ff7a1a;
   --brand-red: #ef4444;
 
-  --background: #f8fafc;
-  --foreground: #111827;
+  --background: #f4f5f7;
+  --foreground: #0a0c10;
 
   --card: #ffffff;
-  --card-foreground: #111827;
+  --card-foreground: #0a0c10;
 
   --popover: #ffffff;
-  --popover-foreground: #111827;
+  --popover-foreground: #0a0c10;
 
-  --primary: #111827;
-  --primary-foreground: #f8fafc;
+  --primary: #0a0c10;
+  --primary-foreground: #f7f8fa;
 
-  --accent-lime: #b7f34a;
-  --accent-lime-foreground: #10230a;
+  --accent-lime: #c6fb3c;
+  --accent-lime-foreground: #0b1a04;
 
-  --secondary: #eef2f7;
-  --secondary-foreground: #111827;
+  --secondary: #eaecf0;
+  --secondary-foreground: #0a0c10;
 
-  --muted: #eef2f7;
-  --muted-foreground: #64748b;
+  --muted: #eaecf0;
+  --muted-foreground: #5c6470;
 
-  --accent: #eef2f7;
-  --accent-foreground: #111827;
+  --accent: #eaecf0;
+  --accent-foreground: #0a0c10;
 
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
@@ -46,47 +46,51 @@
   --success: #22c55e;
   --success-foreground: #052e12;
 
-  --warning: #f59e0b;
-  --warning-foreground: #2a1700;
+  --warning: #ff7a1a;
+  --warning-foreground: #2a1200;
 
   --info: #3976f6;
   --info-foreground: #ffffff;
 
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #b7f34a;
+  --border: #e0e3e8;
+  --input: #e0e3e8;
+  --ring: #c6fb3c;
 
-  --sidebar: #111827;
-  --sidebar-foreground: #f8fafc;
-  --sidebar-muted: #94a3b8;
-  --sidebar-border: #1f2937;
-  --sidebar-accent: #1a2436;
+  --power-from: #ff7a1a;
+  --power-to: #ef4444;
+  --glow-lime: rgba(198, 251, 60, 0.45);
+
+  --sidebar: #0a0c10;
+  --sidebar-foreground: #f7f8fa;
+  --sidebar-muted: #8a92a0;
+  --sidebar-border: #1a1d24;
+  --sidebar-accent: #16191f;
 }
 
 .dark {
-  --background: #0b1220;
-  --foreground: #f1f5f9;
+  --background: #06070a;
+  --foreground: #f4f5f7;
 
-  --card: #111827;
-  --card-foreground: #f1f5f9;
+  --card: #0e1015;
+  --card-foreground: #f4f5f7;
 
-  --popover: #111827;
-  --popover-foreground: #f1f5f9;
+  --popover: #0e1015;
+  --popover-foreground: #f4f5f7;
 
-  --primary: #b7f34a;
-  --primary-foreground: #10230a;
+  --primary: #c6fb3c;
+  --primary-foreground: #0b1a04;
 
-  --accent-lime: #b7f34a;
-  --accent-lime-foreground: #10230a;
+  --accent-lime: #c6fb3c;
+  --accent-lime-foreground: #0b1a04;
 
-  --secondary: #1a2436;
-  --secondary-foreground: #f1f5f9;
+  --secondary: #171a21;
+  --secondary-foreground: #f4f5f7;
 
-  --muted: #1a2436;
-  --muted-foreground: #94a3b8;
+  --muted: #171a21;
+  --muted-foreground: #8a92a0;
 
-  --accent: #1a2436;
-  --accent-foreground: #f1f5f9;
+  --accent: #171a21;
+  --accent-foreground: #f4f5f7;
 
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
@@ -94,21 +98,25 @@
   --success: #22c55e;
   --success-foreground: #04220d;
 
-  --warning: #f59e0b;
-  --warning-foreground: #2a1700;
+  --warning: #ff7a1a;
+  --warning-foreground: #2a1200;
 
   --info: #3976f6;
   --info-foreground: #ffffff;
 
-  --border: #1f2937;
-  --input: #1f2937;
-  --ring: #b7f34a;
+  --border: #1a1d24;
+  --input: #1a1d24;
+  --ring: #c6fb3c;
 
-  --sidebar: #0b1220;
-  --sidebar-foreground: #f1f5f9;
-  --sidebar-muted: #94a3b8;
-  --sidebar-border: #1a2436;
-  --sidebar-accent: #16202f;
+  --power-from: #ff7a1a;
+  --power-to: #ef4444;
+  --glow-lime: rgba(198, 251, 60, 0.28);
+
+  --sidebar: #06070a;
+  --sidebar-foreground: #f4f5f7;
+  --sidebar-muted: #7d8593;
+  --sidebar-border: #14161b;
+  --sidebar-accent: #121419;
 }
 
 @theme inline {
@@ -156,6 +164,9 @@
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-pulse-glow: pulse-glow 2.2s ease-in-out infinite;
+  --animate-fill-bar: fill-bar 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-rise-in: rise-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @layer base {
@@ -193,5 +204,95 @@
   }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Bold/athletic motion + surface utilities ---- */
+  .hover-lift {
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 34px -18px rgba(10, 12, 16, 0.35);
+  }
+  .dark .hover-lift:hover {
+    box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.6);
+  }
+
+  .press-scale {
+    transition: transform 0.12s ease;
+  }
+  .press-scale:active {
+    transform: scale(0.97);
+  }
+
+  .glow-lime {
+    box-shadow: 0 0 0 1px var(--accent-lime), 0 10px 30px -8px var(--glow-lime);
+  }
+
+  .power-gradient {
+    background: linear-gradient(120deg, var(--power-from), var(--power-to));
+  }
+
+  .lime-gradient {
+    background: linear-gradient(120deg, var(--accent-lime), #8ef23e);
+  }
+
+  .stripe-accent {
+    position: relative;
+  }
+  .stripe-accent::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10%;
+    bottom: 10%;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--accent-lime);
+  }
+
+  .text-display-black {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+
+  .animate-pulse-glow {
+    animation: var(--animate-pulse-glow);
+  }
+  .animate-rise-in {
+    animation: var(--animate-rise-in);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--glow-lime); }
+  50% { box-shadow: 0 0 0 10px transparent; }
+}
+
+@keyframes fill-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-lift, .press-scale, .animate-pulse-glow, .animate-rise-in {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hover-lift:hover {
+    transform: none;
   }
 }

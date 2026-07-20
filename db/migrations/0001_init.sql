@@ -111,7 +111,7 @@ create table trainer_profiles (
 create table clients (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references users(id) on delete cascade,
-  trainer_id uuid not null references trainer_profiles(id),
+  trainer_id uuid references trainer_profiles(id), -- null for a self-guided individual with no coach
   team_id uuid references teams(id),
   status client_status not null default 'trial',
   modality coaching_modality not null default 'online',
@@ -175,7 +175,7 @@ create table exercises (
 
 create table programs (
   id uuid primary key default gen_random_uuid(),
-  trainer_id uuid not null references trainer_profiles(id),
+  trainer_id uuid references trainer_profiles(id), -- null for an individual's self-built/self-picked program
   client_id uuid references clients(id), -- null when it's a reusable template
   name text not null,
   description text,

@@ -31,21 +31,21 @@ export function StatCard({
   };
 
   const content = (
-    <Card className="h-full transition-colors hover:border-foreground/20">
+    <Card className="hover-lift h-full border-2 hover:border-foreground/25">
       <CardContent className="flex h-full flex-col p-5">
         <div className="flex items-center justify-between">
           <span className={cn("flex size-9 items-center justify-center rounded-xl", toneClasses[tone])}>
             <Icon className="size-4.5" />
           </span>
           {trend !== undefined && (
-            <span className={cn("flex items-center gap-0.5 text-xs font-medium", trend >= 0 ? "text-success" : "text-destructive")}>
+            <span className={cn("flex items-center gap-0.5 text-xs font-bold", trend >= 0 ? "text-success" : "text-destructive")}>
               {trend >= 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
               {Math.abs(trend)}%
             </span>
           )}
         </div>
-        <p className="mt-3.5 font-display text-3xl font-bold tabular leading-none">{value}</p>
-        <p className="mt-1.5 text-sm text-muted-foreground">{label}</p>
+        <p className="mt-3.5 text-display-black text-4xl tabular leading-none">{value}</p>
+        <p className="mt-2 text-sm font-medium text-muted-foreground">{label}</p>
         {sublabel && <p className="mt-auto pt-2 text-xs text-muted-foreground">{sublabel}</p>}
         {trendLabel && <p className="mt-auto pt-2 text-xs text-muted-foreground">{trendLabel}</p>}
       </CardContent>

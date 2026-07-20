@@ -198,7 +198,21 @@ export const CLIENT_SEEDS: ClientSeed[] = [
     user: { id: "user_client_liam", email: "liam.sullivan@gmail.com", fullName: "Liam Sullivan", role: "client", timezone: "America/Chicago", mfaEnabled: false, lastActiveAt: isoDaysAgo(0, 22, 0), createdAt: isoDaysAgo(2) },
     client: { id: "client_liam", userId: "user_client_liam", trainerId: "trainer_devon", teamId: TEAM.id, status: "trial", modality: "online", goals: ["Just starting out — build the habit"], experienceLevel: "beginner", equipmentAccess: ["None yet"], tags: ["new"], paymentStatus: "trialing", joinedAt: isoDaysAgo(2), name: "Liam Sullivan", email: "liam.sullivan@gmail.com", program: "Foundations — Full Body" },
   },
+  // Self-guided individuals — no trainer_id / team_id. Same client shape
+  // and mobile experience as a coached client, just self-directed: they
+  // pick their own program from the public template library instead of
+  // having one assigned, and there's no coach to message or review them.
+  {
+    user: { id: "user_client_alex", email: "alex.rivera@gmail.com", fullName: "Alex Rivera", role: "client", timezone: "America/Chicago", mfaEnabled: false, lastActiveAt: isoDaysAgo(0, 9, 0), createdAt: isoDaysAgo(34) },
+    client: { id: "client_alex", userId: "user_client_alex", status: "active", modality: "online", goals: ["Build a consistent home workout habit"], experienceLevel: "beginner", equipmentAccess: ["Home Gym (basic)"], tags: ["individual"], paymentStatus: "free", joinedAt: isoDaysAgo(34), name: "Alex Rivera", email: "alex.rivera@gmail.com", program: "Foundations — Full Body" },
+  },
+  {
+    user: { id: "user_client_jamie", email: "jamie.chen.fit@gmail.com", fullName: "Jamie Chen", role: "client", timezone: "America/Chicago", mfaEnabled: false, lastActiveAt: isoDaysAgo(0, 20, 0), createdAt: isoDaysAgo(88) },
+    client: { id: "client_jamie", userId: "user_client_jamie", status: "active", modality: "online", goals: ["Build muscle training on my own schedule"], experienceLevel: "intermediate", equipmentAccess: ["Full Gym"], tags: ["individual"], paymentStatus: "free", joinedAt: isoDaysAgo(88), name: "Jamie Chen", email: "jamie.chen.fit@gmail.com", program: "Upper/Lower Hypertrophy" },
+  },
 ];
+
+export const INDIVIDUAL_CLIENT_IDS = ["client_alex", "client_jamie"];
 
 export function trainerForClient(clientId: string) {
   const seed = CLIENT_SEEDS.find((c) => c.client.id === clientId);

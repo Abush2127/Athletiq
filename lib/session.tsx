@@ -15,6 +15,8 @@ interface SessionContextValue {
   role: UserRole;
   trainerId?: string;
   clientId?: string;
+  /** True for a client with no coach — the fully self-guided experience. */
+  isIndividual: boolean;
   switchUser: (userId: string) => void;
   availableUsers: AppUser[];
 }
@@ -43,12 +45,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<SessionContextValue>(() => {
     const user = repo.getUser(userId) ?? repo.getUser(DEFAULT_USER_ID)!;
     const trainerProfile = repo.getTrainers().find((t) => t.user.id === user.id)?.profile;
-    const client = repo.getClients().find((c) => c.userId === user.id);
+    const client = repo.getAnyClient((c) => c.userId === user.id);
     return {
       user,
       role: user.role,
       trainerId: trainerProfile?.id,
       clientId: client?.id,
+      isIndividual: !!client && !client.trainerId,
       switchUser,
       availableUsers: repo.seed.ALL_USERS,
     };
