@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, ClipboardCheck, Activity, User, CreditCard, LogOut, ChevronRight, Shield } from "lucide-react";
+import { CalendarClock, ClipboardCheck, Activity, User, CreditCard, LogOut, ChevronRight, Shield, Clapperboard } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initials } from "@/lib/utils";
 
 const COACHED_ITEMS = [
+  { href: "/app/learn", label: "Kids learning videos", icon: Clapperboard },
   { href: "/app/more/schedule", label: "My schedule", icon: CalendarClock },
   { href: "/app/more/checkins", label: "Check-ins", icon: ClipboardCheck },
   { href: "/app/more/habits", label: "Habits", icon: Activity },
@@ -20,6 +21,7 @@ const COACHED_ITEMS = [
 // Solo users have no coach-scheduled sessions or subscription to bill —
 // self check-ins are still useful for personal reflection, so that stays.
 const INDIVIDUAL_ITEMS = [
+  { href: "/app/learn", label: "Kids learning videos", icon: Clapperboard },
   { href: "/app/more/checkins", label: "Check-ins", icon: ClipboardCheck },
   { href: "/app/more/habits", label: "Habits", icon: Activity },
   { href: "/app/more/profile", label: "Profile & goals", icon: User },
