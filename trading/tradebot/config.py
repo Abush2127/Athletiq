@@ -12,6 +12,7 @@ from typing import get_type_hints
 from .models import INTERVAL_SECONDS, Market
 
 ENGINE_NAMES = ("order_flow", "momentum", "volatility", "whale", "arbitrage")
+CRYPTO_EXCHANGES = ("coinbase", "kraken", "binance")
 MIN_TESTNET_ITERATIONS = 10
 
 
@@ -27,7 +28,7 @@ class Capital:
 
 @dataclass
 class Universe:
-    crypto: list[str] = field(default_factory=lambda: ["BTC/USDT", "ETH/USDT", "SOL/USDT"])
+    crypto: list[str] = field(default_factory=lambda: ["BTC/USD", "ETH/USD", "SOL/USD"])
     stock: list[str] = field(default_factory=lambda: ["SPY", "AAPL", "MSFT", "NVDA"])
 
 
@@ -74,16 +75,12 @@ class Risk:
 
 @dataclass
 class Costs:
-    crypto_fee_bps: float = 10.0
     stock_fee_bps: float = 0.0
     crypto_slippage_bps: float = 5.0
     stock_slippage_bps: float = 3.0
     venue_fee_bps: dict[str, float] = field(
-        default_factory=lambda: {"binance": 10.0, "coinbase": 60.0, "kraken": 40.0}
+        default_factory=lambda: {"binance": 10.0, "coinbase": 120.0, "kraken": 40.0}
     )
-
-    def fee_bps(self, market: Market) -> float:
-        return self.crypto_fee_bps if market is Market.CRYPTO else self.stock_fee_bps
 
     def slippage_bps(self, market: Market) -> float:
         return self.crypto_slippage_bps if market is Market.CRYPTO else self.stock_slippage_bps
@@ -91,10 +88,9 @@ class Costs:
 
 @dataclass
 class Data:
-    crypto_source: str = "binance"
     binance_url: str = "https://api.binance.com"
     alpaca_feed: str = "iex"
-    venues: list[str] = field(default_factory=lambda: ["binance", "coinbase", "kraken"])
+    venues: list[str] = field(default_factory=lambda: ["coinbase", "kraken"])
     whale_min_notional_crypto: float = 100_000.0
     whale_min_notional_stock: float = 200_000.0
     whale_window_seconds: int = 3600
@@ -111,6 +107,7 @@ class Gate:
 
 @dataclass
 class Config:
+    crypto_exchange: str = "kraken"
     interval: str = "1h"
     lookback: int = 120
     poll_seconds: float = 60
@@ -126,6 +123,12 @@ class Config:
     @property
     def interval_seconds(self) -> int:
         return INTERVAL_SECONDS[self.interval]
+
+    def fee_bps(self, market: Market) -> float:
+        """Taker fee where the order would be sent."""
+        if market is Market.CRYPTO:
+            return self.costs.venue_fee_bps[self.crypto_exchange]
+        return self.costs.stock_fee_bps
 
     def starting_cash(self) -> dict[str, float]:
         return {m.value: getattr(self.capital, m.value) for m in self.markets()}
@@ -152,7 +155,7 @@ class Config:
         need(self.poll_seconds >= 5, "poll_seconds must be at least 5")
         need(bool(self.symbols()), "universe is empty")
         need(len(set(self.symbols())) == len(self.symbols()), "universe has duplicate symbols")
-        need(all("/" in s for s in self.universe.crypto), "crypto symbols look like BTC/USDT")
+        need(all("/" in s for s in self.universe.crypto), "crypto symbols look like BTC/USD")
         quotes = {s.split("/")[1] for s in self.universe.crypto}
         need(len(quotes) <= 1, "all crypto symbols must share one quote currency")
         need(self.capital.crypto >= 0 and self.capital.stock >= 0, "capital cannot be negative")
@@ -172,15 +175,20 @@ class Config:
         need(all(0 < a < r.max_drawdown for a in r.drawdown_alerts),
              "drawdown_alerts must be below max_drawdown")
         need(r.max_positions >= 1 and r.min_notional > 0, "bad max_positions/min_notional")
-        costs = [self.costs.crypto_fee_bps, self.costs.stock_fee_bps,
+        costs = [self.costs.stock_fee_bps,
                  self.costs.crypto_slippage_bps, self.costs.stock_slippage_bps,
                  *self.costs.venue_fee_bps.values()]
         need(all(0 <= c < 1000 for c in costs), "costs must be 0..1000 bps")
-        need(self.data.crypto_source in ("binance", "coinbase"),
-             "data.crypto_source must be binance or coinbase")
+        need(self.crypto_exchange in CRYPTO_EXCHANGES,
+             f"crypto_exchange must be one of {list(CRYPTO_EXCHANGES)}")
+        uses = {self.crypto_exchange, *self.data.venues}
+        need("USD" not in quotes or "binance" not in uses,
+             "Binance has no USD pairs; use USDT pairs or remove it")
+        need(self.crypto_exchange != "kraken" or self.lookback <= 700,
+             "Kraken serves at most 720 bars, so lookback must be 700 or less")
         need(self.data.alpaca_feed in ("iex", "sip"), "data.alpaca_feed must be iex or sip")
-        need(set(self.data.venues) <= {"binance", "coinbase", "kraken"}, "unknown venue")
-        need(set(self.data.venues) <= set(self.costs.venue_fee_bps), "venue without a fee")
+        need(set(self.data.venues) <= set(CRYPTO_EXCHANGES), "unknown venue")
+        need(uses <= set(self.costs.venue_fee_bps), "venue without a fee")
         need(g.min_testnet_iterations >= MIN_TESTNET_ITERATIONS,
              f"gate.min_testnet_iterations cannot go below {MIN_TESTNET_ITERATIONS}")
         need(g.min_paper_hours > 0 and g.min_backtest_trades > 0, "gate minimums must be > 0")

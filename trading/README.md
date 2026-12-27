@@ -2,7 +2,7 @@
 
 A Python trading system for US stocks and crypto. Five signal engines feed a router, which
 sends risk-checked orders to one execution layer. It is separate from the Forma web app in the
-rest of this repository and has no runtime dependencies beyond Python 3.11+.
+rest of this repository and has no runtime dependencies beyond Python 3.11+, except `cryptography` if you trade on Coinbase.
 
 **No strategy here has been shown to be profitable.** The settings are untuned starting points.
 Live trading can lose money, and it stays locked until the checks below pass.
@@ -19,18 +19,47 @@ Generated prices contain trends by design, so profits on them mean nothing.
 
 ## Result so far on real prices
 
-BTC, ETH and SOL hourly bars from Coinbase, 730 days to 27 December 2026, default settings:
-**-13.7%**, 484 trades, profit factor 0.69. The 15% drawdown limit halted it partway through.
+BTC, ETH and SOL against USD, hourly bars from Coinbase, 730 days to 27 December 2026, default
+settings, each run charged that exchange's configured taker fee:
+
+| Exchange | Fee | Return | Trades | Profit factor | Fees paid on $50,000 |
+|---|---|---|---|---|---|
+| Kraken | 0.40% | **-14.1%** | 133 | 0.33 | $4,910 |
+| Coinbase | 1.20% | **-15.3%** | 69 | 0.17 | $7,554 |
+
+Both runs hit the 15% drawdown limit and halted partway through, so **both fail the live gate**.
 Buy and hold lost 55% over the same period, but the bot's smaller loss comes mostly from holding
-little and then sitting in cash after the halt, not from good signals. This fails the live gate.
-Stocks, whale tracking and arbitrage have not been backtested on real data.
+little and then sitting in cash after the halt, not from good signals. Stocks, whale tracking and
+arbitrage have not been backtested on real data.
+
+## Choosing the crypto exchange
+
+Set `crypto_exchange` in the config. It decides both where prices come from and where orders go.
+
+| | Kraken (default) | Coinbase | Binance |
+|---|---|---|---|
+| Pairs | USD | USD | USDT; also set `venues` to include only exchanges you can reach |
+| Extra install | none | `pip install ".[coinbase]"` | none |
+| Step 2 below uses | real API, **checks orders only** | real API, **checks orders only** | testnet with simulated money |
+
+The fees in `[costs.venue_fee_bps]` are assumed entry-tier rates. Check your own tier and change
+them before trusting a backtest.
+
+Neither Kraken nor Coinbase offers a spot testnet that fills orders. For them, step 2 sends every
+order in the exchange's check-only mode (Kraken `validate`, Coinbase order preview) and simulates
+the fill. That proves the keys, signing and order format, **not real fills**. So the first `live`
+start first buys and sells about the minimum amount of one coin with real money, and stops if the
+fills or balances do not match.
+
+Decentralised exchanges are not supported. They need a wallet's private key on the machine, plus
+handling for gas, token approvals and front-running.
 
 ## From paper to live
 
 | Step | Command | Needs |
 |---|---|---|
 | 1. Real history | `python -m tradebot fetch --days 730` then `backtest` | Alpaca paper keys for stocks; crypto needs none |
-| 2. Testnet, 10 passes in a row | `python -m tradebot testnet` | Binance testnet and Alpaca paper keys, US market open |
+| 2. Testnet or order checks, 10 passes in a row | `python -m tradebot testnet` | Keys for your crypto exchange, and Alpaca paper keys with the US market open for stocks |
 | 3. Paper trading, 72 error-free hours | `python -m tradebot paper` | Alpaca paper keys (for stock prices) |
 | 4. See what is still missing | `python -m tradebot gate` | |
 | 5. Real money | `python -m tradebot live` | All checks passed, live keys, `TRADEBOT_LIVE_CONFIRM` |
@@ -53,7 +82,7 @@ Create live keys without withdrawal permission and with an IP allowlist.
 | Momentum | Trend, acceleration, breakouts | |
 | Volatility | Volatility regime, stretched-price reversals | Mostly neutral; its regime reading also blocks entries |
 | Whale tracking | Large prints on the exchange tape | Sees exchange trades, not wallets. Coverage starts short on busy pairs and builds up |
-| Arbitrage | Binance, Coinbase and Kraken prices, net of fees | **Detects only.** It never trades both legs. Crypto only |
+| Arbitrage | Coinbase and Kraken prices (Binance optional), net of fees | **Detects only.** It never trades both legs. Crypto only |
 | Router | Weighted vote, agreement, spread, staleness, cooldown | |
 
 An engine with no data abstains instead of voting neutral.
@@ -81,12 +110,10 @@ fills, dividends, delistings and Alpaca's regulatory fees. Downloaded history ha
 
 ## Good to know
 
-- USDT is counted as one US dollar.
-- Binance's main exchange is not available everywhere, including the US, and answers HTTP 451
-  from blocked regions. For data, set `crypto_source = "coinbase"` and drop `"binance"` from
-  `venues`. **Crypto orders (testnet and live) still go only to Binance**, so where it is blocked
-  you can backtest and paper trade crypto but not go further without adding another broker.
-- Coinbase candles have no aggressor data, so order flow is estimated there, as it is for stocks.
+- If you use USDT pairs, USDT is counted as one US dollar.
+- Binance is not available everywhere, including the US, and answers HTTP 451 where it is blocked.
+- Kraken serves only its latest 720 bars, so `fetch` downloads Coinbase history for it.
+- Coinbase and Kraken candles have no aggressor data, so order flow is estimated there, as it is for stocks.
 - The free Alpaca feed (`iex`) covers a small part of US volume, so volume signals are rougher.
 - State lives in `runs/`. Deleting `runs/live` makes the bot forget positions it holds.
 

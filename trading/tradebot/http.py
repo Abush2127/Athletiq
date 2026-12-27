@@ -52,10 +52,13 @@ class HttpClient:
         raise AssertionError("unreachable")
 
     def _once(self, method: str, url: str, headers: dict | None, body):
-        data = json.dumps(body).encode() if body is not None else None
+        # A string body is an already encoded form (it had to be signed as sent).
+        form = isinstance(body, str)
+        data = body.encode() if form else json.dumps(body).encode() if body is not None else None
+        kind = "application/x-www-form-urlencoded" if form else "application/json"
         req = urllib.request.Request(url, data=data, method=method, headers={
             "Accept": "application/json", "User-Agent": "tradebot/0.1",
-            **({"Content-Type": "application/json"} if data else {}), **(headers or {}),
+            **({"Content-Type": kind} if data else {}), **(headers or {}),
         })
         host = urllib.parse.urlsplit(url).netloc  # never log the query: it may carry a signature
         try:

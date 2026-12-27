@@ -130,7 +130,7 @@ class BinanceBroker(Broker):
             elif f["commissionAsset"] == rules["base"]:
                 base_fee += amount
             else:  # paid in BNB: not taken from this cash pool, so charge the configured rate
-                fee += float(f["qty"]) * float(f["price"]) * self.cfg.costs.crypto_fee_bps / 1e4
+                fee += float(f["qty"]) * float(f["price"]) * self.cfg.fee_bps(order.market) / 1e4
         ts = resp.get("transactTime") or resp.get("time") or time.time() * 1000
         return Fill(order.id, order.symbol, order.market, order.side, qty, price, ts / 1000,
                     self.name, fee, base_fee, latency)

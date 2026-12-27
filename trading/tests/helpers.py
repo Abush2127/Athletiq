@@ -15,9 +15,9 @@ def bars(closes, step=3600, start=0.0, volume=100.0, taker=None):
     return out
 
 
-def snap(bs, symbol="BTC/USDT", market=Market.CRYPTO, **kw):
+def snap(bs, symbol="BTC/USD", market=Market.CRYPTO, **kw):
     px, ts = bs[-1].close, bs[-1].ts
-    kw.setdefault("quote", Quote("binance", px * 0.9999, px * 1.0001, ts))
+    kw.setdefault("quote", Quote("kraken", px * 0.9999, px * 1.0001, ts))
     return Snapshot(symbol, market, ts, bs, **kw)
 
 

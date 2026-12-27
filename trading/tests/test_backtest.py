@@ -43,11 +43,12 @@ def test_truncating_the_future_does_not_change_the_past(result):
 
 def test_no_edge_before_costs_on_unpredictable_prices():
     cfg = Config()
-    for k in ("crypto_fee_bps", "crypto_slippage_bps", "stock_slippage_bps"):
-        setattr(cfg.costs, k, 0.0)
+    cfg.costs.venue_fee_bps["kraken"] = 0.0
+    cfg.costs.crypto_slippage_bps = cfg.costs.stock_slippage_bps = 0.0
     returns = [run_backtest(cfg, generate(cfg, 60, seed, trends=False)).summary["total_return"]
                for seed in range(8)]
-    assert abs(fmean(returns)) < 0.02, returns
+    # One run varies by about 3.3% (measured over 120 seeds), so this is three standard errors.
+    assert abs(fmean(returns)) < 3 * 0.033 / len(returns) ** 0.5, returns
 
 
 class OneBuy(TradingEngine):
@@ -60,7 +61,7 @@ class OneBuy(TradingEngine):
         self.risk.update(self.pf, ts)
         if self.calls != 63:
             return []
-        return [Order("x", "BTC/USDT", Market.CRYPTO, Side.BUY, 1.0, "signal", ts, 100, 5.0)]
+        return [Order("x", "BTC/USD", Market.CRYPTO, Side.BUY, 1.0, "signal", ts, 100, 5.0)]
 
 
 def scripted(monkeypatch, tail):
@@ -69,7 +70,7 @@ def scripted(monkeypatch, tail):
     cfg.universe.stock = []
     flat = bars([100.0] * 63)
     out = [Bar(flat[-1].ts + 3600 * (i + 1), *ohlc, 100.0) for i, ohlc in enumerate(tail)]
-    return run_backtest(cfg, [History("BTC/USDT", Market.CRYPTO, flat + out, "test")]).portfolio
+    return run_backtest(cfg, [History("BTC/USD", Market.CRYPTO, flat + out, "test")]).portfolio
 
 
 def test_orders_fill_at_the_next_open(monkeypatch):

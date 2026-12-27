@@ -75,14 +75,14 @@ def test_arbitrage_is_net_of_fees_and_rejects_stale_quotes():
     ts = b[-1].ts
 
     def run(other_mid, age=0.0):
-        q = Quote("binance", 99.99, 100.01, ts)
+        q = Quote("kraken", 99.99, 100.01, ts)
         o = Quote("coinbase", other_mid - 0.01, other_mid + 0.01, ts - age)
-        return E["arbitrage"].evaluate(snap(b, quote=q, venue_quotes={"binance": q, "coinbase": o}))
+        return E["arbitrage"].evaluate(snap(b, quote=q, venue_quotes={"kraken": q, "coinbase": o}))
 
-    small = run(100.3)  # 30 bps gap is less than 10 + 60 bps of fees
+    small = run(100.3)  # 30 bps gap is less than 40 + 120 bps of fees
     assert not small.meta["opportunity"] and small.score > 0.9
     big = run(102.0)
-    assert big.meta["opportunity"] and big.meta["best"]["buy"] == "binance"
+    assert big.meta["opportunity"] and big.meta["best"]["buy"] == "kraken"
     assert run(102.0, age=60) is None
 
 
@@ -92,7 +92,7 @@ def test_engines_abstain_on_short_history(name):
 
 
 def sig(engine, score, conf=1.0):
-    return Signal(engine, "BTC/USDT", 0, score, conf, "")
+    return Signal(engine, "BTC/USD", 0, score, conf, "")
 
 
 def test_router_weighting_and_agreement():
@@ -108,7 +108,7 @@ def test_router_weighting_and_agreement():
 
 def test_router_conditions_block_entries_but_not_exits():
     r, b = SignalRouter(CFG), bars(noise())
-    wide = Quote("binance", 99.0, 101.0, b[-1].ts)
+    wide = Quote("kraken", 99.0, 101.0, b[-1].ts)
     good = [sig("order_flow", 0.8), sig("momentum", 0.8)]
     bad = [sig("order_flow", -0.8), sig("momentum", -0.8)]
     assert r.decide(snap(b, quote=wide), good, False, None).action == "hold"

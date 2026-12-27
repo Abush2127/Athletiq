@@ -21,6 +21,8 @@ class OrderUnknown(Exception):
 
 class Broker(ABC):
     name: str
+    dry_run = False  # orders are only checked by the exchange; fills are simulated
+    verified_by_testnet = True  # False: no testnet, so the first real fill is the first test
 
     @abstractmethod
     def submit(self, order: Order, quote: Quote) -> Fill:
@@ -48,7 +50,7 @@ class PaperBroker(Broker):
         slip = self.cfg.costs.slippage_bps(order.market) / 1e4
         buying = order.side is Side.BUY
         price = quote.ask * (1 + slip) if buying else quote.bid * (1 - slip)
-        fee = order.qty * price * self.cfg.costs.fee_bps(order.market) / 1e4
+        fee = order.qty * price * self.cfg.fee_bps(order.market) / 1e4
         return Fill(order.id, order.symbol, order.market, order.side, order.qty, price,
                     quote.ts, self.name, fee)
 
@@ -85,7 +87,7 @@ class ExecutionRouter:
             return min(order.qty, pos.qty) if pos else 0.0
         c = self.cfg.costs
         unit = quote.ask * (1 + c.slippage_bps(order.market) / 1e4) * (
-            1 + c.fee_bps(order.market) / 1e4)
+            1 + self.cfg.fee_bps(order.market) / 1e4)
         return min(order.qty, max(0.0, self.pf.cash[order.market.value]) / unit)
 
     def execute(self, orders: list[Order], quotes: dict[str, Quote]) -> list[Fill]:

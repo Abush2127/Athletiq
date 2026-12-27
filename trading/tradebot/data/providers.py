@@ -94,23 +94,43 @@ class CoinbaseData:
         return Quote("coinbase", float(r["bid"]), float(r["ask"]), time.time())
 
 
-class KrakenQuotes:
+def kraken_pair(symbol: str, sep: str = "") -> str:
+    base, quote = symbol.split("/")
+    return f"{'XBT' if base == 'BTC' else base}{sep}{quote}"
+
+
+class KrakenData:
+    """Public endpoints only. Kraken serves the latest 720 bars and nothing older."""
+
     def __init__(self, http: HttpClient):
         self.http = http
 
-    def quote(self, symbol: str) -> Quote:
-        pair = symbol.replace("BTC/", "XBT/").replace("/", "")
-        r = self.http.request("GET", f"https://api.kraken.com/0/public/Ticker?pair={pair}")
+    def _get(self, method: str, symbol: str, **params):
+        query = urllib.parse.urlencode({"pair": kraken_pair(symbol), **params})
+        r = self.http.request("GET", f"https://api.kraken.com/0/public/{method}?{query}")
         if r.get("error"):
-            raise DataError(f"kraken: {r['error']}")
-        book = next(iter(r["result"].values()))
+            raise DataError(f"kraken: {', '.join(r['error'])}")
+        return next(v for k, v in r["result"].items() if k != "last")
+
+    def bars(self, symbol: str, interval: str, start: float, end: float) -> list[Bar]:
+        step = INTERVAL_SECONDS[interval]
+        rows = self._get("OHLC", symbol, interval=step // 60, since=int(start) - 1)
+        return [Bar(float(r[0] + step), *(float(r[i]) for i in (1, 2, 3, 4, 6)))
+                for r in rows if start <= r[0] < end and r[0] + step <= time.time()]
+
+    def trades(self, symbol: str, since: float) -> list[Trade]:
+        """The most recent 1000 trades, with the aggressor's side."""
+        return [Trade(float(r[2]), float(r[0]), float(r[1]), 1 if r[3] == "b" else -1)
+                for r in self._get("Trades", symbol, count=1000) if float(r[2]) >= since]
+
+    def quote(self, symbol: str) -> Quote:
+        book = self._get("Ticker", symbol)
         return Quote("kraken", float(book["b"][0]), float(book["a"][0]), time.time())
 
 
-def crypto_source(cfg: Config, http: HttpClient) -> BinanceData | CoinbaseData:
-    if cfg.data.crypto_source == "coinbase":
-        return CoinbaseData(http)
-    return BinanceData(http, cfg.data.binance_url)
+def crypto_clients(cfg: Config, http: HttpClient) -> dict:
+    return {"binance": BinanceData(http, cfg.data.binance_url),
+            "coinbase": CoinbaseData(http), "kraken": KrakenData(http)}
 
 
 class AlpacaData:

@@ -10,14 +10,7 @@ from typing import Protocol
 from ..config import Config
 from ..http import HttpClient, HttpError, NetworkError
 from ..models import Market, Snapshot, Trade
-from .providers import (
-    AlpacaData,
-    BinanceData,
-    CoinbaseData,
-    DataError,
-    KrakenQuotes,
-    crypto_source,
-)
+from .providers import AlpacaData, DataError, crypto_clients
 
 FEED_ERRORS = (HttpError, NetworkError, DataError, KeyError, ValueError, IndexError, TypeError)
 
@@ -42,12 +35,10 @@ class LiveFeed:
     def __init__(self, cfg: Config, http: HttpClient | None = None):
         http = http or HttpClient()
         self.cfg = cfg
-        self.sources = {Market.CRYPTO: crypto_source(cfg, http),
+        crypto = crypto_clients(cfg, http)
+        self.sources = {Market.CRYPTO: crypto[cfg.crypto_exchange],
                         Market.STOCK: AlpacaData(http, cfg.data.alpaca_feed)}
-        venues = {"binance": BinanceData(http, cfg.data.binance_url),
-                  "coinbase": CoinbaseData(http), "kraken": KrakenQuotes(http)}
-        self.other_venues = {v: venues[v] for v in cfg.data.venues
-                             if v != cfg.data.crypto_source}
+        self.other_venues = {v: crypto[v] for v in cfg.data.venues if v != cfg.crypto_exchange}
         self._tape: dict[str, dict[Trade, None]] = {}
 
     def _history_seconds(self, market: Market) -> float:

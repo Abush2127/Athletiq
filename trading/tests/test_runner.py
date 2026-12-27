@@ -15,9 +15,14 @@ from tradebot.data.synthetic import SyntheticFeed
 from tradebot.execution import OrderUnknown, PaperBroker
 from tradebot.gate import CONFIRM_PHRASE, CONFIRM_VAR, Gate
 from tradebot.models import Market, Side
-from tradebot.runner import Runner, RunnerError, run_testnet
+from tradebot.runner import Runner, RunnerError, first_live_check, run_testnet
 from tradebot.server import make_server
 from tradebot.store import AlreadyRunning
+
+
+@pytest.fixture(autouse=True)
+def fast(monkeypatch):
+    monkeypatch.setattr("tradebot.runner.time.sleep", lambda s: None)
 
 
 def quiet(*_):
@@ -104,10 +109,10 @@ def test_data_outage_is_reported_and_trades_nothing(tmp_path):
         source = "x"
 
         def scan(self):
-            return Scan([], {"BTC/USDT": "bars: timeout"})
+            return Scan([], {"BTC/USD": "bars: timeout"})
 
     r = Runner(cfg, "paper", Down(), paper(cfg), tmp_path, quiet)
-    assert r.cycle() == ["BTC/USDT: bars: timeout"] and not r.pf.fills
+    assert r.cycle() == ["BTC/USD: bars: timeout"] and not r.pf.fills
     assert Gate(cfg, tmp_path).evidence()["paper_seconds"] == 0
 
 
@@ -154,7 +159,7 @@ def test_unknown_order_survives_a_restart(tmp_path):
 
 def passing(cfg, runs):
     g = Gate(cfg, runs)
-    g.record_backtest({"trades": 99, "total_return": 0.1, "max_drawdown": 0.05}, ["binance"])
+    g.record_backtest({"trades": 99, "total_return": 0.1, "max_drawdown": 0.05}, ["coinbase"])
     for _ in range(10):
         g.record_testnet(True, "ok")
     g.record_paper(73 * 3600)
@@ -188,60 +193,63 @@ def test_live_command_is_locked_by_default(tmp_path, capsys):
     assert not (tmp_path / "live").exists()
 
 
-def kline(open_s, close=100.0):
-    return [int(open_s * 1000), "100", "101", "99", str(close), "10", 0, "0", 1, "6", "0", "0"]
-
-
 def feed_routes(now):
-    first = now // 3600 * 3600 - 80 * 3600
+    first = int(now // 3600 * 3600) - 80 * 3600
     ticker = {"bid": "99.9", "ask": "100.1"}
-    return {
-        ("GET", "/api/v3/klines"): [kline(first + i * 3600) for i in range(81)],
-        ("GET", "/api/v3/aggTrades"): [{"T": int(now * 1000), "p": "100", "q": "2", "m": True}],
-        ("GET", "/api/v3/ticker/bookTicker"): {"bidPrice": "99.9", "askPrice": "100.1"},
-        ("GET", "/products/BTC-USDT/ticker"): ticker,
-        ("GET", "/products/ETH-USDT/ticker"): http_error(404),
-        ("GET", "/products/SOL-USDT/ticker"): ticker,
+    when = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
+    routes = {
+        ("GET", "/0/public/OHLC"): {"error": [], "result": {"X": [
+            [first + i * 3600, "100", "102", "99", "101", "100.5", "5", 9] for i in range(81)],
+            "last": 1}},
+        ("GET", "/0/public/Trades"): {"error": [], "result": {
+            "X": [["100", "2", now, "s", "m", "", 1]], "last": "1"}},
         ("GET", "/0/public/Ticker"): {"error": [], "result": {"X": {
             "a": ["100.1"], "b": ["99.9"]}}},
     }
-
-
-def test_live_feed_parses_drops_the_open_bar_and_isolates_failures():
-    scan = LiveFeed(crypto_cfg(), FakeHttp(feed_routes(time.time()))).scan()
-    assert not scan.errors and list(scan.warnings) == ["ETH/USDT"]
-    btc, eth = scan.snapshots[:2]
-    assert len(btc.bars) == 80 and btc.bars[-1].ts <= time.time()
-    assert btc.bars[0].taker_buy == 6 and btc.trades[0].side == -1
-    assert set(btc.venue_quotes) == {"binance", "coinbase", "kraken"}
-    assert set(eth.venue_quotes) == {"binance", "kraken"}
-
-
-def test_coinbase_source_orders_candles_and_flips_the_maker_side():
-    cfg, now = crypto_cfg(), time.time()
-    cfg.data.crypto_source = "coinbase"
-    first = int(now // 3600 * 3600) - 80 * 3600
-    candles = [[first + i * 3600, 99, 102, 100, 101, 5] for i in range(81)][::-1]
-    trade = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "price": "100",
-             "size": "2", "side": "buy"}
-    routes = {**feed_routes(now), ("GET", "/products/ETH-USDT/ticker"): http_error(404)}
     for s in ("BTC", "ETH", "SOL"):
-        routes["GET", f"/products/{s}-USDT/candles"] = candles
-        routes["GET", f"/products/{s}-USDT/trades"] = [trade]
-    scan = LiveFeed(cfg, FakeHttp(routes)).scan()
-    assert list(scan.errors) == ["ETH/USDT"]  # its execution quote is missing
+        routes["GET", f"/products/{s}-USD/ticker"] = ticker
+        routes["GET", f"/products/{s}-USD/candles"] = [
+            [first + i * 3600, 99, 102, 100, 101, 5] for i in range(81)][::-1]
+        routes["GET", f"/products/{s}-USD/trades"] = [
+            {"time": when, "price": "100", "size": "2", "side": "buy"}]
+    routes["GET", "/products/ETH-USD/ticker"] = http_error(404)
+    return routes
+
+
+@pytest.mark.parametrize("venue", ["kraken", "coinbase"])
+def test_live_feed_parses_drops_the_open_bar_and_isolates_failures(venue):
+    cfg = crypto_cfg()
+    cfg.crypto_exchange = venue
+    scan = LiveFeed(cfg, FakeHttp(feed_routes(time.time()))).scan()
+    # Coinbase's ETH quote is down: fatal where we trade, only a warning elsewhere.
+    broken = scan.errors if venue == "coinbase" else scan.warnings
+    assert list(broken) == ["ETH/USD"] and len(scan.snapshots) == (2 if scan.errors else 3)
     btc = scan.snapshots[0]
-    assert len(btc.bars) == 80 and btc.bars[0].ts < btc.bars[-1].ts
+    assert len(btc.bars) == 80 and btc.bars[-1].ts <= time.time()
     b = btc.bars[0]
-    assert (b.open, b.high, b.low, b.close, b.taker_buy) == (100, 102, 99, 101, None)
-    assert btc.trades[0].side == -1 and btc.quote.venue == "coinbase"
+    assert (b.open, b.high, b.low, b.close, b.volume, b.taker_buy) == (100, 102, 99, 101, 5, None)
+    assert btc.trades[0].side == -1 and btc.quote.venue == venue
+    assert set(btc.venue_quotes) == {"coinbase", "kraken"}
 
 
 def test_download_round_trip(tmp_path):
     cfg = crypto_cfg()
     download(cfg, 3, tmp_path, FakeHttp(feed_routes(time.time())))
     data = load(cfg, tmp_path)
-    assert [h.source for h in data] == ["binance"] * 3 and len(data[0].bars) == 80
+    assert [h.source for h in data] == ["coinbase"] * 3
+    assert len(data[0].bars) in (71, 72)  # 71 finished bars unless it is exactly on the hour
+
+
+def test_first_live_start_checks_a_real_fill_once(tmp_path):
+    cfg = crypto_cfg()
+    ex = Exchange(cfg, leak=1.0)
+    ex.verified_by_testnet = False
+    r = Runner(cfg, "live", ProbeFeed(cfg), {Market.CRYPTO: ex}, tmp_path, quiet)
+    assert first_live_check(r)  # a dollar went missing, so it must refuse to go on
+    ex.leak = 0.0
+    assert first_live_check(r) == [] and r.pf.fills == []
+    cash = ex.cash
+    assert first_live_check(r) == [] and ex.cash == cash
 
 
 def test_dashboard_serves_state(tmp_path):

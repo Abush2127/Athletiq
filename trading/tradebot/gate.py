@@ -77,7 +77,9 @@ class Gate:
             if not it["ok"]:
                 break
             streak += 1
-        check("Testnet iterations", streak >= g.min_testnet_iterations,
+        label = ("Testnet iterations" if self.cfg.crypto_exchange == "binance"
+                 or not self.cfg.universe.crypto else "Exchange order-check iterations")
+        check(label, streak >= g.min_testnet_iterations,
               f"{streak} of {g.min_testnet_iterations} consecutive passes")
         hours = e["paper_seconds"] / 3600
         check("Paper trading on live data", hours >= g.min_paper_hours,

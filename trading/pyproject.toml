@@ -10,7 +10,8 @@ requires-python = ">=3.11"
 dependencies = ["tzdata; platform_system == 'Windows'"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+coinbase = ["cryptography>=42"]
+dev = ["pytest>=8", "ruff>=0.6", "cryptography>=42"]
 
 [project.scripts]
 tradebot = "tradebot.cli:main"

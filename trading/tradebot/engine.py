@@ -14,7 +14,7 @@ from .router import Decision, SignalRouter
 
 
 def new_order_id() -> str:
-    return f"tb{uuid.uuid4().hex[:28]}"
+    return str(uuid.uuid4())  # a format every supported exchange accepts
 
 
 class TradingEngine:

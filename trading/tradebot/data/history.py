@@ -11,7 +11,7 @@ from pathlib import Path
 from ..config import Config
 from ..http import HttpClient
 from ..models import Bar, Market, Quote, Trade
-from .providers import AlpacaData, DataError, crypto_source
+from .providers import AlpacaData, DataError, crypto_clients
 
 
 @dataclass
@@ -35,9 +35,11 @@ def _path(root: Path, symbol: str, interval: str) -> Path:
 
 def download(cfg: Config, days: int, root: Path, http: HttpClient | None = None) -> list[Path]:
     http = http or HttpClient(timeout=30)
-    src = {Market.CRYPTO: crypto_source(cfg, http),
+    # Kraken has no long history over REST; Coinbase trades the same USD pairs.
+    venue = "coinbase" if cfg.crypto_exchange == "kraken" else cfg.crypto_exchange
+    src = {Market.CRYPTO: crypto_clients(cfg, http)[venue],
            Market.STOCK: AlpacaData(http, cfg.data.alpaca_feed)}
-    names = {Market.CRYPTO: cfg.data.crypto_source, Market.STOCK: f"alpaca-{cfg.data.alpaca_feed}"}
+    names = {Market.CRYPTO: venue, Market.STOCK: f"alpaca-{cfg.data.alpaca_feed}"}
     root.mkdir(parents=True, exist_ok=True)
     end, paths = time.time(), []
     for symbol, market in cfg.symbols():

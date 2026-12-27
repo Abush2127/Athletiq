@@ -77,7 +77,7 @@ def run_backtest(cfg: Config, histories: Sequence[History]) -> BacktestResult:
             pf.mark(h.symbol, bar.close)
             if h.symbol in pf.positions:
                 risk.trail(pf.positions[h.symbol], bar.high)
-            venue = "binance" if h.market is Market.CRYPTO else "alpaca"
+            venue = cfg.crypto_exchange if h.market is Market.CRYPTO else "alpaca"
             quote = _quote(venue, bar.close, ts, h.market)
             quotes = h.venue_quotes(i, 2e-4)
             first = bisect_right(trade_ts[h.symbol], ts - cfg.data.whale_window_seconds)

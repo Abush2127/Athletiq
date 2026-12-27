@@ -20,7 +20,7 @@ from .history import History
 from .providers import regular_session
 
 SOURCE = "synthetic"
-START_PRICES = {"BTC/USDT": 60000.0, "ETH/USDT": 3000.0, "SOL/USDT": 150.0, "SPY": 550.0,
+START_PRICES = {"BTC": 60000.0, "ETH": 3000.0, "SOL": 150.0, "SPY": 550.0,
                 "AAPL": 220.0, "MSFT": 420.0, "NVDA": 130.0}
 
 
@@ -35,7 +35,7 @@ def generate(cfg: Config, days: int, seed: int = 7, end: float | None = None,
         annual_vol = 0.6 if crypto else 0.3
         year = 365 * 86400 if crypto else 252 * 6.5 * 3600
         base = annual_vol * math.sqrt(min(step, 6.5 * 3600 if not crypto else step) / year)
-        price = START_PRICES.get(symbol, 100.0)
+        price = START_PRICES.get(symbol.split("/")[0], 100.0)
         dollar_volume = 4e7 if crypto else 2e7
         bars, trades = [], []
         mids: dict[str, list[float]] = {v: [] for v in cfg.data.venues} if crypto else {}
@@ -63,7 +63,7 @@ def generate(cfg: Config, days: int, seed: int = 7, end: float | None = None,
                 trades.append(Trade(close_ts - rng.random() * step, c, size / c,
                                     1 if rng.random() < share else -1))
             for v in mids:
-                mids[v].append(c * (1 + (rng.gauss(0, 3e-4) if v != "binance" else 0)))
+                mids[v].append(c * (1 + (rng.gauss(0, 3e-4) if v != cfg.crypto_exchange else 0)))
             price = c
         trades.sort(key=lambda t: t.ts)
         out.append(History(symbol, market, bars, SOURCE, trades, mids))
@@ -87,7 +87,7 @@ class SyntheticFeed:
         for h in self.data:
             bars = [b for b in h.bars if b.ts <= ts][-self.cfg.lookback:]
             px, spread = bars[-1].close, 2e-4
-            venue = "binance" if h.market is Market.CRYPTO else "alpaca"
+            venue = self.cfg.crypto_exchange if h.market is Market.CRYPTO else "alpaca"
             quote = Quote(venue, px * (1 - spread / 2), px * (1 + spread / 2), ts)
             i = next(i for i, b in enumerate(h.bars) if b.ts == bars[-1].ts)
             snaps.append(Snapshot(

@@ -69,7 +69,8 @@ class Runner:
         cash = self.cfg.starting_cash()
         if self.external:  # never plan with more than the account holds
             for market, broker in self.brokers.items():
-                cash[market.value] = min(cash[market.value], broker.balances()["cash"])
+                if held := broker.balances():
+                    cash[market.value] = min(cash[market.value], held["cash"])
         return cash
 
     def _write_journal(self, order: Order | None) -> None:
@@ -189,6 +190,8 @@ def probe(cfg: Config, broker: Broker, symbol: str, market: Market, quote: Quote
         send(Side.SELL, executor.pf.positions[symbol].qty)
     except (OrderRejected, OrderUnknown) as exc:
         return [f"{symbol} probe: {type(exc).__name__}: {exc}"]
+    if before is not None:
+        time.sleep(2)  # balances can trail the fill slightly
     after = broker.balances()
     if before is None or after is None:
         return []
@@ -201,6 +204,23 @@ def probe(cfg: Config, broker: Broker, symbol: str, market: Market, quote: Quote
         out.append(f"{symbol} probe: account cash changed by {after['cash'] - before['cash']:.4f}, "
                    f"books say {moved:.4f}")
     return out
+
+
+def first_live_check(runner: Runner) -> list[str]:
+    """Where no testnet exists, prove order handling once with a small real round trip."""
+    done = runner.folder / "first_fill_check.json"
+    markets = [m for m, b in runner.brokers.items() if not b.verified_by_testnet]
+    if not markets or (read_json(done) or {}).get("key") == runner.gate.key:
+        return []
+    problems = []
+    for market in markets:
+        symbol = next(s for s, m in runner.cfg.symbols() if m is market)
+        runner.log(f"first live start: buying and selling a small amount of {symbol} for real")
+        quote = runner.feed.sources[market].quote(symbol)
+        problems += probe(runner.cfg, runner.brokers[market], symbol, market, quote)
+    if not problems:
+        write_json(done, {"at": time.time(), "key": runner.gate.key})
+    return problems
 
 
 def run_testnet(runner: Runner, iterations: int, every: float) -> int:

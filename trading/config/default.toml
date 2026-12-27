@@ -1,16 +1,17 @@
 # Every value here is a starting point, not a tuned or recommended setting.
 # Changing anything in this file resets the live-trading validation gate.
 
+crypto_exchange = "kraken"  # or "coinbase" or "binance": source of prices AND where orders go
 interval = "1h"          # 1m, 5m, 15m, 1h, 1d
 lookback = 120           # bars given to the engines
 poll_seconds = 60
 
 [capital]                # separate accounts, so separate cash pools
-crypto = 50000.0         # USDT (treated as 1 USD in totals)
+crypto = 50000.0         # USD
 stock = 50000.0          # USD
 
 [universe]
-crypto = ["BTC/USDT", "ETH/USDT", "SOL/USDT"]
+crypto = ["BTC/USD", "ETH/USD", "SOL/USD"]
 stock = ["SPY", "AAPL", "MSFT", "NVDA"]
 
 [engines.order_flow]
@@ -56,17 +57,15 @@ drawdown_alerts = [0.05, 0.10]
 max_drawdown = 0.15      # closes everything and halts until reset by hand
 
 [costs]                  # used by paper trading and backtests
-crypto_fee_bps = 10.0
 stock_fee_bps = 0.0
 crypto_slippage_bps = 5.0
 stock_slippage_bps = 3.0
-venue_fee_bps = { binance = 10.0, coinbase = 60.0, kraken = 40.0 }  # check your own tier
+venue_fee_bps = { binance = 10.0, coinbase = 120.0, kraken = 40.0 }  # entry-tier taker fees; check yours
 
 [data]
-crypto_source = "binance"  # or "coinbase", for places where Binance is not available
 binance_url = "https://api.binance.com"  # public market data only
 alpaca_feed = "iex"      # "sip" needs a paid Alpaca data plan
-venues = ["binance", "coinbase", "kraken"]
+venues = ["coinbase", "kraken"]  # compared by the arbitrage engine
 whale_min_notional_crypto = 100000.0
 whale_min_notional_stock = 200000.0
 whale_window_seconds = 3600

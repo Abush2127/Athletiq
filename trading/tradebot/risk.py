@@ -87,7 +87,7 @@ class RiskManager:
             return 0.0, 0.0, "no usable stop distance"
         market_cap = getattr(r, f"max_{snap.market.value}_exposure")
         costs = self.cfg.costs
-        friction = 1 + (costs.fee_bps(snap.market) + 2 * costs.slippage_bps(snap.market)) / 1e4
+        friction = 1 + (self.cfg.fee_bps(snap.market) + 2 * costs.slippage_bps(snap.market)) / 1e4
         planned = pending.get(snap.market, 0.0)
         limits = {
             "risk per trade": equity * r.risk_per_trade / stop * price,

@@ -13,7 +13,7 @@ from .data.history import download, load
 from .data.synthetic import SyntheticFeed, generate
 from .gate import Gate
 from .report import build
-from .runner import Runner, RunnerError, run_testnet
+from .runner import Runner, RunnerError, first_live_check, run_testnet
 from .server import make_server
 from .store import AlreadyRunning, RunLock, read_json, write_json
 
@@ -85,6 +85,11 @@ def cmd_run(cfg: Config, args) -> int:
     else:
         feed = LiveFeed(cfg)
     runner = Runner(cfg, mode, feed, build_brokers(cfg, mode), args.runs)
+    if mode == "live" and (problems := first_live_check(runner)):
+        print("Stopping: the first real order did not behave as expected. Check your account.")
+        for p in problems:
+            print(f"  - {p}")
+        return 1
     if args.port:
         _serve(args)
     runner.run(args.cycles, every)
@@ -161,7 +166,7 @@ def parser() -> argparse.ArgumentParser:
         c.add_argument("--port", type=int, default=8787, help="dashboard port, 0 for none")
         if name == "demo":
             c.add_argument("--every", type=float, default=1.0, help="seconds between bars")
-    c = add("testnet", cmd_testnet, "full cycles plus probe orders on testnet accounts")
+    c = add("testnet", cmd_testnet, "full cycles plus test orders (no real money)")
     c.add_argument("--iterations", type=int, default=10)
     c.add_argument("--every", type=float, default=30.0, help="seconds between iterations")
     add("gate", cmd_gate, "show what still blocks live trading")

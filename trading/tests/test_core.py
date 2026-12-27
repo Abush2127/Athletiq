@@ -19,12 +19,12 @@ from tradebot.risk import RiskManager
 C = Market.CRYPTO
 
 
-def order(side=Side.BUY, qty=1.0, sym="BTC/USDT", stop=5.0):
+def order(side=Side.BUY, qty=1.0, sym="BTC/USD", stop=5.0):
     return Order(f"o{side}{qty}", sym, C, side, qty, "signal", 0, 100.0, stop, ("momentum",))
 
 
 def fill(side, qty, price, fee=0.0, base_fee=0.0, ts=0.0):
-    return Fill("f", "BTC/USDT", C, side, qty, price, ts, "t", fee, base_fee)
+    return Fill("f", "BTC/USD", C, side, qty, price, ts, "t", fee, base_fee)
 
 
 # --- config
@@ -36,7 +36,7 @@ def test_default_file_matches_built_in_defaults():
 @pytest.mark.parametrize("text", [
     "nonsense = 1", "[risk]\nmax_postion_pct = 0.1", "[risk]\nmax_gross_exposure = 2.0",
     "[risk]\natr_stop_mult = 0.0", "[gate]\nmin_testnet_iterations = 1", "interval = '2h'",
-    "lookback = 'x'", "[risk]\nmax_drawdown = 0.05", "[universe]\ncrypto = ['BTC/USDT','ETH/USD']",
+    "lookback = 'x'", "[risk]\nmax_drawdown = 0.05", "[universe]\ncrypto = ['BTC/USD','ETH/EUR']",
 ])
 def test_bad_config_is_rejected(tmp_path, text):
     (tmp_path / "c.toml").write_text(text)
@@ -50,12 +50,12 @@ def test_accounting_identity_with_both_fee_kinds():
     pf = Portfolio({"crypto": 1000.0})
     pf.apply(fill(Side.BUY, 2, 100, fee=1), order())
     pf.apply(fill(Side.SELL, 1, 110, fee=0.5), order(Side.SELL))
-    pf.mark("BTC/USDT", 120)
+    pf.mark("BTC/USD", 120)
     assert pf.equity == pytest.approx(1000 - 201 + 109.5 + 120)
     assert pf.equity == pytest.approx(pf.initial + pf.realized + pf.unrealized)
     pf.apply(fill(Side.SELL, 1, 120), order(Side.SELL))
     pf.apply(fill(Side.BUY, 1, 100, base_fee=0.001), order())
-    assert pf.positions["BTC/USDT"].qty == pytest.approx(0.999)
+    assert pf.positions["BTC/USD"].qty == pytest.approx(0.999)
     assert pf.equity == pytest.approx(pf.initial + pf.realized + pf.unrealized)
     assert pf.fees == pytest.approx(1.6)
 
@@ -68,10 +68,10 @@ def test_cannot_oversell():
 
 
 def test_portfolio_survives_json():
-    pf = Portfolio({"crypto": 1000.0}, symbols=["BTC/USDT"])
+    pf = Portfolio({"crypto": 1000.0}, symbols=["BTC/USD"])
     pf.apply(fill(Side.BUY, 2, 100), order())
     pf.apply(fill(Side.SELL, 1, 90), order(Side.SELL))
-    pf.mark("BTC/USDT", 95)
+    pf.mark("BTC/USD", 95)
     pf.record(1.0)
     assert Portfolio.from_dict(json.loads(json.dumps(pf.to_dict()))) == pf
 
@@ -144,7 +144,7 @@ def test_daily_loss_blocks_until_next_day_and_drawdown_latches():
 def test_trailing_stop_only_rises():
     _, risk, pf = make_risk()
     pf.apply(fill(Side.BUY, 1, 100), order(stop=5))
-    pos = pf.positions["BTC/USDT"]
+    pos = pf.positions["BTC/USD"]
     assert pos.stop == 95
     risk.trail(pos, 110)
     risk.trail(pos, 101)
@@ -153,12 +153,12 @@ def test_trailing_stop_only_rises():
 
 # --- execution
 
-QUOTES = {"BTC/USDT": Quote("x", 99.9, 100.1, 0)}
+QUOTES = {"BTC/USD": Quote("x", 99.9, 100.1, 0)}
 
 
 def test_paper_fill_is_worse_than_the_quote():
     b = PaperBroker(Config())
-    buy, sell = (b.submit(order(s), QUOTES["BTC/USDT"]) for s in Side)
+    buy, sell = (b.submit(order(s), QUOTES["BTC/USD"]) for s in Side)
     assert buy.price > 100.1 and sell.price < 99.9 and buy.fee > 0
 
 
@@ -204,4 +204,4 @@ def test_unknown_outcome_stops_all_orders_until_resolved():
     assert b.sent == 1  # still unresolved, so nothing new went out
     b.found, b.script = fill(Side.BUY, 1, 100), OrderRejected("no")
     ex.execute([order(qty=2)], QUOTES)
-    assert b.sent == 2 and pf.positions["BTC/USDT"].qty == 1 and ex.unresolved is None
+    assert b.sent == 2 and pf.positions["BTC/USD"].qty == 1 and ex.unresolved is None
