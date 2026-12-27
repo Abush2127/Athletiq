@@ -1,0 +1,79 @@
+# Every value here is a starting point, not a tuned or recommended setting.
+# Changing anything in this file resets the live-trading validation gate.
+
+interval = "1h"          # 1m, 5m, 15m, 1h, 1d
+lookback = 120           # bars given to the engines
+poll_seconds = 60
+
+[capital]                # separate accounts, so separate cash pools
+crypto = 50000.0         # USDT (treated as 1 USD in totals)
+stock = 50000.0          # USD
+
+[universe]
+crypto = ["BTC/USDT", "ETH/USDT", "SOL/USDT"]
+stock = ["SPY", "AAPL", "MSFT", "NVDA"]
+
+[engines.order_flow]
+enabled = true
+weight = 1.0
+
+[engines.momentum]
+enabled = true
+weight = 1.0
+
+[engines.volatility]
+enabled = true
+weight = 0.7
+
+[engines.whale]
+enabled = true
+weight = 0.8
+
+[engines.arbitrage]
+enabled = true
+weight = 0.5
+
+[router]
+entry_threshold = 0.35   # weighted score needed to open a position
+exit_threshold = -0.15   # weighted score at which a position is closed
+min_agreeing = 2         # engines that must point the same way to open
+max_spread_bps = 25.0
+max_vol_ratio = 3.0      # no entries when short-term vol is this many times normal
+cooldown_bars = 4        # wait after closing a position
+
+[risk]
+risk_per_trade = 0.005   # equity lost if the initial stop is hit (before gaps)
+atr_stop_mult = 2.5
+trailing_stop = true
+max_position_pct = 0.10
+max_crypto_exposure = 0.40
+max_stock_exposure = 0.50
+max_gross_exposure = 0.80
+max_positions = 6
+min_notional = 15.0
+daily_loss_limit = 0.03  # blocks new entries until the next UTC day
+drawdown_alerts = [0.05, 0.10]
+max_drawdown = 0.15      # closes everything and halts until reset by hand
+
+[costs]                  # used by paper trading and backtests
+crypto_fee_bps = 10.0
+stock_fee_bps = 0.0
+crypto_slippage_bps = 5.0
+stock_slippage_bps = 3.0
+venue_fee_bps = { binance = 10.0, coinbase = 60.0, kraken = 40.0 }  # check your own tier
+
+[data]
+crypto_source = "binance"  # or "coinbase", for places where Binance is not available
+binance_url = "https://api.binance.com"  # public market data only
+alpaca_feed = "iex"      # "sip" needs a paid Alpaca data plan
+venues = ["binance", "coinbase", "kraken"]
+whale_min_notional_crypto = 100000.0
+whale_min_notional_stock = 200000.0
+whale_window_seconds = 3600
+
+[gate]                   # what `tradebot live` demands first
+min_testnet_iterations = 10
+min_paper_hours = 72.0
+min_backtest_trades = 30
+min_backtest_return = 0.0
+max_backtest_drawdown = 0.15
