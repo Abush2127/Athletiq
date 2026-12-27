@@ -17,7 +17,7 @@ from tradebot.gate import CONFIRM_PHRASE, CONFIRM_VAR, Gate
 from tradebot.models import Market, Side
 from tradebot.runner import Runner, RunnerError, first_live_check, run_testnet
 from tradebot.server import make_server
-from tradebot.store import AlreadyRunning
+from tradebot.store import AlreadyRunning, read_json, write_json
 
 
 @pytest.fixture(autouse=True)
@@ -211,6 +211,18 @@ def test_live_command_is_locked_by_default(tmp_path, capsys):
     assert main(["--runs", str(tmp_path), "live", "--cycles", "1"]) == 2
     assert "locked" in capsys.readouterr().out
     assert not (tmp_path / "live").exists()
+
+
+def test_status_notices_a_bot_that_stopped(tmp_path, capsys):
+    args = ["--runs", str(tmp_path), "status"]
+    assert main(args) == 1  # never ran
+    cfg = crypto_cfg()
+    Runner(cfg, "paper", SyntheticFeed(cfg), paper(cfg), tmp_path, quiet).cycle()
+    assert main(args) == 0
+    path = tmp_path / "paper" / "dashboard.json"
+    state = read_json(path)
+    write_json(path, state | {"updated": state["updated"] - 3600})
+    assert main(args) == 1 and "NOT RUNNING" in capsys.readouterr().out
 
 
 def feed_routes(now):

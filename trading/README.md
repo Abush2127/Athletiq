@@ -96,6 +96,32 @@ less than two weeks old. The lock prevents accidents; it is not a security contr
 
 Create live keys without withdrawal permission and with an IP allowlist.
 
+## Keep paper trading running for months
+
+This runs `config/daily.toml` with pretend money. It needs no keys, restarts after a crash or
+reboot, and keeps its positions. The computer must stay on and must not go to sleep.
+
+**Windows, Mac or Linux with Docker.** From the `trading` folder:
+
+```bash
+docker compose -f deploy/compose.yaml up -d --build                               # start or update
+docker compose -f deploy/compose.yaml exec bot python -m tradebot --runs /runs status
+docker compose -f deploy/compose.yaml logs --tail 20
+docker compose -f deploy/compose.yaml down                                        # stop; keeps results
+```
+
+On Windows and Mac, also set Docker Desktop to start when you sign in. **`down -v` deletes the
+results.**
+
+**Linux with systemd, no Docker.** `./deploy/install-systemd.sh`, then `python3 -m tradebot status`,
+`journalctl --user -u tradebot-paper -n 20`, and `systemctl --user stop tradebot-paper`.
+
+The dashboard is at http://127.0.0.1:8787, on that computer only. It has no password, so do not
+expose it to a network. Nothing notifies you if the bot stops, so run `status` now and then.
+
+**Leave the code and config alone during the trial.** Changing either keeps the positions but
+resets the paper-trading hours counted towards the live gate.
+
 ## The six modules
 
 | Module | Looks at | Limits |

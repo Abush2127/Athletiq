@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import sys
 import threading
+import time
 from pathlib import Path
 
 from .backtest import run_backtest
@@ -64,7 +65,7 @@ def cmd_fetch(cfg: Config, args) -> int:
 
 
 def _serve(args) -> None:
-    server = make_server(args.runs, port=args.port)
+    server = make_server(args.runs, args.host, args.port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"Dashboard: http://127.0.0.1:{server.server_port}")
 
@@ -110,6 +111,31 @@ def cmd_gate(cfg: Config, args) -> int:
     blockers = gate.live_blockers()
     print("Live trading is " + ("locked." if blockers else "unlocked."))
     return 2 if blockers else 0
+
+
+def cmd_status(cfg: Config, args) -> int:
+    """Exit code 1 if the bot has stopped updating."""
+    d = read_json(args.runs / args.mode / "dashboard.json")
+    if not d:
+        print(f"{args.mode} has never completed a cycle")
+        return 1
+    age, risk, s = time.time() - d["updated"], d["risk"], d["summary"]
+    running = age <= max(300.0, 5 * cfg.poll_seconds)
+    print(f"{args.mode}: {'running' if running else 'NOT RUNNING'}, "
+          f"last update {age / 60:.0f} min ago")
+    print(f"Equity     {d['equity']:,.2f} ({pct(s['total_return'])}; "
+          f"buy and hold {pct(s['benchmark_return'])})")
+    print(f"Trades     {s['trades']} closed, {len(d['positions'])} open")
+    for p in d["positions"]:
+        print(f"  {p['symbol']} {p['value']:,.2f}, profit {p['pnl']:+,.2f}, stop {p['stop']:,.2f}")
+    problems = [f"{c['symbol']}: {c['problem']}" for c in d["coverage"] if c["problem"]]
+    for line in problems:
+        print(f"Problem    {line}")
+    if risk["block"]:
+        print(f"Blocked    {risk['block']}")
+    for c in d["gate"]:
+        print(f"[{'x' if c['ok'] else ' '}] {c['name']}: {c['detail']}")
+    return 0 if running else 1
 
 
 def cmd_reset(cfg: Config, args) -> int:
@@ -164,12 +190,16 @@ def parser() -> argparse.ArgumentParser:
         c = add(name, cmd_run, text)
         c.add_argument("--cycles", type=int, help="stop after this many; default runs forever")
         c.add_argument("--port", type=int, default=8787, help="dashboard port, 0 for none")
+        c.add_argument("--host", default="127.0.0.1",
+                       help="dashboard address; it has no password, so keep it private")
         if name == "demo":
             c.add_argument("--every", type=float, default=1.0, help="seconds between bars")
     c = add("testnet", cmd_testnet, "full cycles plus test orders (no real money)")
     c.add_argument("--iterations", type=int, default=10)
     c.add_argument("--every", type=float, default=30.0, help="seconds between iterations")
     add("gate", cmd_gate, "show what still blocks live trading")
+    c = add("status", cmd_status, "is the bot running, and how is it doing")
+    c.add_argument("mode", nargs="?", default="paper", choices=["paper", "live", "demo"])
     c = add("reset-halt", cmd_reset, "clear a halt after you have looked into it")
     c.add_argument("mode", choices=["paper", "testnet", "live", "demo"])
     c = add("dashboard", cmd_dashboard, "serve the dashboard only")

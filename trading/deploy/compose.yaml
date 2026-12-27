@@ -1,0 +1,20 @@
+# Paper trading only: no keys, no real money. Start it from the trading folder with
+#   docker compose -f deploy/compose.yaml up -d --build
+name: tradebot
+services:
+  bot:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: unless-stopped   # after a crash or a reboot
+    ports:
+      - "127.0.0.1:8787:8787" # dashboard, reachable from this computer only
+    volumes:
+      - runs:/runs            # positions and evidence survive rebuilds
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  runs:
