@@ -48,7 +48,7 @@ them before trusting a backtest.
 Neither Kraken nor Coinbase offers a spot testnet that fills orders. For them, step 2 sends every
 order in the exchange's check-only mode (Kraken `validate`, Coinbase order preview) and simulates
 the fill. That proves the keys, signing and order format, **not real fills**. So the first `live`
-start first buys and sells about the minimum amount of one coin with real money, and stops if the
+start first buys and sells about $30 of one coin with real money, and stops if the
 fills or balances do not match.
 
 Decentralised exchanges are not supported. They need a wallet's private key on the machine, plus
