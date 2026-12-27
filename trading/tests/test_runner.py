@@ -159,11 +159,30 @@ def test_unknown_order_survives_a_restart(tmp_path):
 
 def passing(cfg, runs):
     g = Gate(cfg, runs)
-    g.record_backtest({"trades": 99, "total_return": 0.1, "max_drawdown": 0.05}, ["coinbase"])
+    g.record_backtest({"trades": 99, "total_return": 0.1, "max_drawdown": 0.05}, ["coinbase"],
+                      curve(100, 105, 110))
     for _ in range(10):
         g.record_testnet(True, "ok")
     g.record_paper(73 * 3600)
     return g
+
+
+def curve(*equity, age_days=0.0):
+    """One point a year, ending `age_days` ago."""
+    end = time.time() - age_days * 86400
+    return [(end - 365 * 86400 * i, e, e) for i, e in enumerate(reversed(equity))][::-1]
+
+
+@pytest.mark.parametrize(("points", "ok"), [
+    (curve(100, 130, 120, 121, 122), True),
+    (curve(100, 130, 120, 115, 110), False),  # up overall, but losing for two years
+    (curve(100, 105, 110, age_days=30), False),  # stale prices
+])
+def test_gate_judges_the_recent_part_of_a_backtest(tmp_path, points, ok):
+    g = Gate(Config(), tmp_path)
+    g.record_backtest({"trades": 99, "total_return": 0.1, "max_drawdown": 0.05}, ["coinbase"],
+                      points)
+    assert g.checks()[0]["ok"] is ok
 
 
 def test_gate_needs_every_check_and_the_confirmation(tmp_path, monkeypatch):
@@ -173,7 +192,8 @@ def test_gate_needs_every_check_and_the_confirmation(tmp_path, monkeypatch):
     assert len(g.live_blockers()) == 1
     monkeypatch.setenv(CONFIRM_VAR, CONFIRM_PHRASE)
     assert g.live_blockers() == []
-    g.record_backtest({"trades": 99, "total_return": 0.1, "max_drawdown": 0.05}, ["synthetic"])
+    g.record_backtest({"trades": 99, "total_return": 0.1, "max_drawdown": 0.05}, ["synthetic"],
+                      curve(100, 105, 110))
     assert len(g.live_blockers()) == 1
 
 

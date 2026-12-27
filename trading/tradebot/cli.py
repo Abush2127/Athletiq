@@ -34,7 +34,7 @@ def cmd_backtest(cfg: Config, args) -> int:
     result, gate = run_backtest(cfg, histories), Gate(cfg, args.runs)
     s = result.summary
     if not result.synthetic:
-        gate.record_backtest(s, result.sources)
+        gate.record_backtest(s, result.sources, result.portfolio.curve)
     write_json(args.runs / "backtest" / "dashboard.json", build(
         cfg, result.engine, result.executor, mode="backtest", source=", ".join(result.sources),
         gate=gate.checks()))

@@ -32,6 +32,27 @@ Buy and hold lost 55% over the same period, but the bot's smaller loss comes mos
 little and then sitting in cash after the halt, not from good signals. Stocks, whale tracking and
 arbitrage have not been backtested on real data.
 
+### Daily bars: loses far less, still not proven
+
+`config/daily.toml` runs the same engines on daily bars with a higher entry bar and wider stops.
+`research/trend.py` picked it from 54 settings on 2017-2022 prices only. BTC, ETH and SOL, with
+Kraken fees and slippage:
+
+| Period | Role | Return | Trades | Max drawdown | Edge over holding, per year |
+|---|---|---|---|---|---|
+| 2017-2022 | used to choose | +16.9% | 72 | 2.1% | +1.5% (t 1.9) |
+| 2023-2024 | check | +9.2% | 41 | 3.2% | +0.4% (t 0.2) |
+| 2025-2026 | final test, run once | **-2.0%** | 36 | 4.6% | -0.6% (t -0.5) |
+
+"Edge over holding" is the return left after removing what the same average market exposure would
+have earned. None of the three is statistically different from zero. The final test has now been
+used: **tuning further and re-running it on 2025-2026 would prove nothing.** Only prices that do
+not exist yet, meaning paper trading, can test this fairly. Holding just BTC, ETH and SOL also
+flatters every row, because we know today that these coins survived.
+
+Fees are why hourly bars fail: over 2021-2022 with the drawdown halt off, the hourly settings
+made 10% with no costs and lost 62% with Kraken's.
+
 ## Choosing the crypto exchange
 
 Set `crypto_exchange` in the config. It decides both where prices come from and where orders go.
@@ -60,7 +81,7 @@ handling for gas, token approvals and front-running.
 |---|---|---|
 | 1. Real history | `python -m tradebot fetch --days 730` then `backtest` | Alpaca paper keys for stocks; crypto needs none |
 | 2. Testnet or order checks, 10 passes in a row | `python -m tradebot testnet` | Keys for your crypto exchange, and Alpaca paper keys with the US market open for stocks |
-| 3. Paper trading, 72 error-free hours | `python -m tradebot paper` | Alpaca paper keys (for stock prices) |
+| 3. Paper trading, 72 error-free hours (30 days with `daily.toml`) | `python -m tradebot paper` | Alpaca paper keys (for stock prices) |
 | 4. See what is still missing | `python -m tradebot gate` | |
 | 5. Real money | `python -m tradebot live` | All checks passed, live keys, `TRADEBOT_LIVE_CONFIRM` |
 
@@ -70,7 +91,8 @@ Key names are in `.env.example`; export them in your shell. To run without stock
 
 Evidence belongs to one exact config and version of the code. **Changing either locks live
 trading again.** The backtest must also be profitable, with enough trades and an acceptable
-drawdown (`[gate]` in the config). The lock prevents accidents; it is not a security control.
+drawdown (`[gate]` in the config). Its latest two years must be profitable on their own, on prices
+less than two weeks old. The lock prevents accidents; it is not a security control.
 
 Create live keys without withdrawal permission and with an IP allowlist.
 

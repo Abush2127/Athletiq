@@ -31,6 +31,7 @@ def fill(side, qty, price, fee=0.0, base_fee=0.0, ts=0.0):
 
 def test_default_file_matches_built_in_defaults():
     assert load_config("config/default.toml") == Config()
+    assert load_config("config/daily.toml").interval == "1d"
 
 
 @pytest.mark.parametrize("text", [
